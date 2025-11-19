@@ -1,0 +1,18 @@
+{
+  "profiles": {
+    "Agenda.Api": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:5000;https://localhost:5001",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DEFAULT_CONNECTION": "Server=127.0.0.1;Port=3306;Database=db_agenda_project;User=root;Password=;",
+        "Jwt__Key": "replace-with-a-very-long-secret-key",
+        "Jwt__Issuer": "AgendaApi",
+        "Jwt__Audience": "AgendaClient",
+        "Jwt__ExpiresInMinutes": "60"
+      }
+    }
+  }
+}
