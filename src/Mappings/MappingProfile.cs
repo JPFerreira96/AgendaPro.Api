@@ -9,6 +9,7 @@ namespace Agenda.Api.Mappings
         public MappingProfile()
         {
             CreateMap<Contact, ContactDto>().ReverseMap();
+            CreateMap<User, UserDto>();
         }
     }
 }

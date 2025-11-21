@@ -1,11 +1,27 @@
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=127.0.0.1;Port=3306;Database=db_agenda_project;User=root;Password=;"
+    "DefaultConnection": "Server=localhost;Port=3306;Database=db_agenda;User=root;Password=SUA_SENHA_AQUI;"
   },
   "Jwt": {
-    "Key": "replace-with-a-very-long-secret-key",
+    "Key": "sua-chave-secreta-muito-longa-aqui",
     "Issuer": "AgendaApi",
     "Audience": "AgendaClient",
     "ExpiresInMinutes": 60
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "Serilog": {
+    "MinimumLevel": "Information",
+    "WriteTo": [
+      { "Name": "Console" },
+      {
+        "Name": "File",
+        "Args": { "path": "logs/log-.txt", "rollingInterval": "Day" }
+      }
+    ]
   }
 }

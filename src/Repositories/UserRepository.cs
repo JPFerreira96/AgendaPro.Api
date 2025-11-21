@@ -7,11 +7,28 @@ namespace Agenda.Api.Repositories
     public class UserRepository : IUserRepository
     {
         private readonly AppDbContext _db;
-        public UserRepository(AppDbContext db) { _db = db; }
+
+        public UserRepository(AppDbContext db)
+        {
+            _db = db;
+        }
 
         public async Task<User?> GetByEmailAsync(string email)
         {
-            return await _db.Users.FirstOrDefaultAsync(u => u.Email == email);
+            return await _db.Users
+                .FirstOrDefaultAsync(u => u.Email == email);
+        }
+
+        public async Task<User?> GetByIdAsync(int id)
+        {
+            return await _db.Users.FindAsync(id);
+        }
+
+        public async Task<IEnumerable<User>> GetAllAsync()
+        {
+            return await _db.Users
+                .AsNoTracking()
+                .ToListAsync();
         }
 
         public async Task<User> CreateAsync(User user)
@@ -21,9 +38,10 @@ namespace Agenda.Api.Repositories
             return user;
         }
 
-        public async Task<User?> GetByIdAsync(int id)
+        public async Task UpdateAsync(User user)
         {
-            return await _db.Users.FindAsync(id);
+            _db.Users.Update(user);
+            await _db.SaveChangesAsync();
         }
     }
 }

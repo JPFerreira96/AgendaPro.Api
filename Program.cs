@@ -9,13 +9,31 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configuration
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+// Serilog
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+);
+
 var configuration = builder.Configuration;
 
-// DbContext: support env override and SQLite fallback for local development
+// DbContext: env override + fallback para SQLite local
 var envConn = Environment.GetEnvironmentVariable("DEFAULT_CONNECTION");
 var connectionString = !string.IsNullOrWhiteSpace(envConn)
     ? envConn
@@ -23,13 +41,11 @@ var connectionString = !string.IsNullOrWhiteSpace(envConn)
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {
-    // No connection string configured — use a local SQLite file for easy local development
     builder.Services.AddDbContext<AppDbContext>(options =>
         options.UseSqlite("Data Source=agenda_dev.db"));
 }
 else
 {
-    // Try to detect MySQL-style connection strings (simple heuristic)
     if (connectionString.IndexOf("Server=", StringComparison.OrdinalIgnoreCase) >= 0 ||
         connectionString.IndexOf("Port=", StringComparison.OrdinalIgnoreCase) >= 0 ||
         connectionString.IndexOf("Uid=", StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -40,7 +56,6 @@ else
     }
     else
     {
-        // Treat as SQLite connection string
         builder.Services.AddDbContext<AppDbContext>(options =>
             options.UseSqlite(connectionString));
     }
@@ -49,8 +64,9 @@ else
 // AutoMapper
 builder.Services.AddAutoMapper(typeof(MappingProfile));
 
-// FluentValidation
-builder.Services.AddControllers().AddFluentValidation(fv => fv.RegisterValidatorsFromAssemblyContaining<Program>());
+// Controllers + FluentValidation
+builder.Services.AddControllers()
+    .AddFluentValidation(fv => fv.RegisterValidatorsFromAssemblyContaining<Program>());
 
 // Repositories & Services
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -58,12 +74,15 @@ builder.Services.AddScoped<IContactRepository, ContactRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IContactService, ContactService>();
 
-// Authentication - JWT
+// SE você tiver um UserService, DI aqui:
+builder.Services.AddScoped<IUserService, UserService>();
+
+// JWT
 var jwtSection = configuration.GetSection("Jwt");
 var jwtKeyValue = jwtSection.GetValue<string>("Key");
 if (string.IsNullOrWhiteSpace(jwtKeyValue))
 {
-    throw new InvalidOperationException("JWT Key is not configured. Set Jwt:Key in appsettings or the environment.");
+    throw new InvalidOperationException("JWT Key is not configured. Set Jwt:Key.");
 }
 var key = Encoding.ASCII.GetBytes(jwtKeyValue);
 
@@ -87,11 +106,12 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Swagger with JWT support
+// Swagger + JWT
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Agenda API", Version = "v1" });
+
     var jwtScheme = new OpenApiSecurityScheme
     {
         Scheme = "bearer",
@@ -101,10 +121,11 @@ builder.Services.AddSwaggerGen(c =>
         Type = SecuritySchemeType.Http,
         Description = "JWT Authorization header using the Bearer scheme. Example: \"Bearer {token}\""
     };
+
     c.AddSecurityDefinition("Bearer", jwtScheme);
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
-        { jwtScheme, new string[] { } }
+        { jwtScheme, Array.Empty<string>() }
     });
 });
 
@@ -112,18 +133,15 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    // Development: enable Swagger and do NOT force HTTPS redirection to avoid
-    // developer certificate issues when calling the API via HTTP from tools
-    // (PowerShell, browser with untrusted dev certs, etc.).
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 else
 {
-    // Production (or non-development): enforce HTTPS redirection and HSTS as usual.
     app.UseHttpsRedirection();
 }
 
+app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 

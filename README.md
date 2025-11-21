@@ -17,7 +17,7 @@ Como usar (local):
 
 ```json
 "ConnectionStrings": {
-  "DefaultConnection": "Server=localhost;Port=3306;Database=agenda_db;User=root;Password=your_password;"
+  "DefaultConnection": "Server=localhost;Port=3306;Database=db_agenda;User=root;Password=Senha_Muito_Forte_implementada;"
 }
 ```
 
