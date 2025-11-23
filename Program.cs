@@ -24,7 +24,6 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Serilog
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
     .ReadFrom.Services(services)
@@ -32,8 +31,6 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 );
 
 var configuration = builder.Configuration;
-
-// DbContext: env override + fallback para SQLite local
 var envConn = Environment.GetEnvironmentVariable("DEFAULT_CONNECTION");
 var connectionString = !string.IsNullOrWhiteSpace(envConn)
     ? envConn
@@ -61,23 +58,15 @@ else
     }
 }
 
-// AutoMapper
 builder.Services.AddAutoMapper(typeof(MappingProfile));
-
-// Controllers + FluentValidation
 builder.Services.AddControllers()
     .AddFluentValidation(fv => fv.RegisterValidatorsFromAssemblyContaining<Program>());
-
-// Repositories & Services
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IContactRepository, ContactRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IContactService, ContactService>();
-
-// SE você tiver um UserService, DI aqui:
 builder.Services.AddScoped<IUserService, UserService>();
 
-// JWT
 var jwtSection = configuration.GetSection("Jwt");
 var jwtKeyValue = jwtSection.GetValue<string>("Key");
 if (string.IsNullOrWhiteSpace(jwtKeyValue))
@@ -106,7 +95,6 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Swagger + JWT
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {

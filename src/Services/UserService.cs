@@ -32,8 +32,7 @@ namespace Agenda.Api.Services
 
             user.Name  = model.Name;
             user.Email = model.Email;
-
-            // >>> IMPORTANTE: usar o MESMO algoritmo do AuthService (BCrypt)
+    
             if (!string.IsNullOrWhiteSpace(model.Password))
             {
                 user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(model.Password);
