@@ -1,71 +1,148 @@
 # Agenda API (Backend)
 
-Projeto backend em .NET 8 para desafio de CRUD de agenda (Contacts) com autenticação JWT.
+Projeto backend em **.NET 8** para o desafio de CRUD de agenda de contatos com autenticação JWT.
 
-Principais pontos implementados:
-- .NET 8 Web API
-- EF Core com Pomelo MySQL
-- Repositórios, services, controllers e injeção de dependência
-- AutoMapper
-- FluentValidation
-- Autenticação JWT (endpoints: /api/auth/register, /api/auth/login)
-- Swagger (com suporte a Bearer token)
+A ideia é simples: uma API limpa, organizada em camadas, preparada para **MySQL** (ou **SQLite** em modo dev) e fácil de rodar em qualquer máquina ou container.
 
-Como usar (local):
+---
 
-1. Atualize `appsettings.json` com sua connection string para MySQL (exemplo):
+## Tecnologias e arquitetura
+
+- **.NET 8 Web API**
+- **Entity Framework Core** com **Pomelo MySQL**
+- Padrões:
+  - Controllers → Services → Repositories
+  - DTOs + AutoMapper
+  - Injeção de dependência via `Program.cs`
+- **FluentValidation** (validações na borda da API)
+- **Autenticação JWT**
+  - `POST /api/auth/register`
+  - `POST /api/auth/login`
+- **Swagger** com suporte a Bearer token
+- **Serilog** para logging estruturado
+
+---
+
+## Como rodar localmente (sem Docker)
+
+### 1. Configurar a connection string
+
+Você pode usar **MySQL** ou deixar o fallback em **SQLite**.
+
+Por padrão, a API tenta ler a connection string na seguinte ordem:
+
+1. Variável de ambiente `DEFAULT_CONNECTION`
+2. `ConnectionStrings:DefaultConnection` em `appsettings*.json`
+3. Fallback automático para `Data Source=agenda_dev.db` (SQLite) se nada for definido
+
+Exemplo de `appsettings.Development.json` (somente exemplo, sem senha real):
 
 ```json
-"ConnectionStrings": {
-  "DefaultConnection": "Server=localhost;Port=3306;Database=db_agenda;User=root;Password=Senha_Muito_Forte_implementada;"
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost;Port=3306;Database=db_agenda;User=agenda_user;Password=CHANGEME"
+  },
+  "Jwt": {
+    "Key": "CHANGEME_JWT_KEY",
+    "Issuer": "Agenda.Api",
+    "Audience": "Agenda.Api",
+    "ExpiresInMinutes": 60
+  }
 }
 ```
 
-2. Restore e rodar (PowerShell):
+Você também pode definir a connection string apenas para a sessão atual do terminal (exemplo em PowerShell):
 
 ```powershell
-cd AgendaCrud/backend/Agenda.Api
+$env:DEFAULT_CONNECTION = "Server=127.0.0.1;Port=3306;Database=db_agenda;User=agenda_user;Password=SUA_SENHA_AQUI"
+```
+
+---
+
+### 2. Preparar o banco de dados (MySQL via script SQL)
+
+O backend utiliza **MySQL** para armazenar usuários e contatos.
+
+O script de criação do schema está em:
+
+```text
+src/sql/schema_mysql.sql
+```
+
+Ele cria:
+
+- Banco `db_agenda`;
+- Tabela `Users`;
+- Tabela `Contacts` (relacionada a `Users` com `ON DELETE CASCADE`).
+
+Você pode executar esse script de duas formas:
+
+**Via terminal MySQL:**
+
+```bash
+mysql -u agenda_user -p
+```
+
+E dentro do cliente MySQL:
+
+```sql
+SOURCE /caminho/absoluto/até/sql/schema_mysql.sql;
+```
+
+**Ou via cliente gráfico** (MySQL Workbench, DBeaver, etc.):  
+abra o conteúdo de `sql/schema_mysql.sql` e execute.
+
+---
+
+### 3. (Opcional) Criar o banco via migrations do EF Core
+
+Se preferir trabalhar com migrations:
+
+```powershell
+cd Agenda.Api
+
 dotnet restore
 dotnet build
-dotnet ef migrations add InitialCreate -s . -p .
-dotnet ef database update -s . -p .
-dotnet run
+
+dotnet ef migrations add InitialCreate
+dotnet ef database update
 ```
 
-3. Acesse Swagger: `https://localhost:5001/swagger`
+As migrations usarão a connection string configurada (variável de ambiente ou `appsettings*.json`).
 
-Observações:
-- Se não quiser rodar MySQL, troque a connection string para um SQLite local para testes rápidos.
-- Próximo passo: criar o frontend Vue 3 + PrimeVue e os testes unitários xUnit.
+---
 
-### Ambiente & Banco Local
+### 4. Subir a API
 
-- A API permite sobrescrever a connection string do banco usando a variável de ambiente `DEFAULT_CONNECTION` (útil para CI ou sobrescritas locais).
-- Se nenhuma connection string estiver configurada (nem no arquivo de configuração nem via variável de ambiente), a aplicação utiliza um arquivo SQLite local `agenda_dev.db` como fallback para facilitar o desenvolvimento local.
-
-Exemplos em PowerShell (a partir da raiz do projeto `AgendaCrud/backend/Agenda.Api`):
+Depois de configurar o banco e a connection string:
 
 ```powershell
-# Define a connection string MySQL para a sessão atual
-$env:DEFAULT_CONNECTION = "Server=127.0.0.1;Port=3306;Database=db_agenda_project;User=root;Password=;"
-
-# Ou use explicitamente SQLite (arquivo local)
-$env:DEFAULT_CONNECTION = "Data Source=agenda_dev.db"
-
-# Rodar migrações (se estiver usando o fallback SQLite você ainda pode rodar migrações EF contra o arquivo)
-dotnet ef migrations add InitialCreate -s . -p .
-dotnet ef database update -s . -p .
-
-# Rodar a API
+cd Agenda.Api
 dotnet run
 ```
 
-Arquivos:
+A API ficará disponível nas portas configuradas pelo `launchSettings.json`.  
+Exemplo comum em desenvolvimento:
 
-- `appsettings.json` — exemplo de configuração padrão (contém `Jwt` e `ConnectionStrings`).
-- `appsettings.Development.json.example` — copie e preencha para desenvolvimento local ou use variáveis de ambiente.
+- Swagger em `http://localhost:5000/swagger`  
+  ou  
+- `https://localhost:5001/swagger` (se HTTPS estiver habilitado)
+
+---
+
+## Ambiente & Banco Local
+
+- A API permite sobrescrever a connection string usando a variável de ambiente `DEFAULT_CONNECTION` (útil para CI, Docker ou ajustes locais).
+- Se nenhuma connection string estiver configurada, a aplicação utiliza um arquivo SQLite local `agenda_dev.db` como fallback para facilitar o desenvolvimento rápido.
+
+Arquivos relevantes:
+
+- `appsettings.json` — exemplo de configuração padrão (`Jwt`, `ConnectionStrings` etc.).
+- `appsettings.Development.json.example` — pode ser usado como base para o seu `appsettings.Development.json`.
+- `sql/schema_mysql.sql` — script de criação do banco `db_agenda`, incluindo tabelas `Users` e `Contacts`.
 
 Observações:
 
-- Se você não tem Docker ou MySQL instalados, use o fallback para SQLite para rodar e testar a API localmente com rapidez.
-- Garanta que `Jwt:Key` esteja configurado (no arquivo de configuração ou via variável de ambiente) antes de habilitar autenticação em produção.
+- Não há nenhuma senha real commitada no repositório: a ideia é sempre usar **variáveis de ambiente** ou um `appsettings.Development.json` local (não versionado) para segredos.
+- Se você não tiver MySQL instalado, pode usar o fallback para SQLite (`agenda_dev.db`) apenas ajustando a connection string.
+- Garanta que `Jwt:Key` (ou `Jwt__Key` via ambiente) esteja configurado antes de rodar a API com autenticação habilitada.

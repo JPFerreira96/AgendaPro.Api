@@ -1,0 +1,32 @@
+CREATE DATABASE IF NOT EXISTS db_agenda
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE db_agenda;
+
+-- Tabela de usuários (User)
+CREATE TABLE IF NOT EXISTS Users (
+  Id INT NOT NULL AUTO_INCREMENT,
+  Name VARCHAR(150) NOT NULL,
+  Email VARCHAR(150) NOT NULL,
+  PasswordHash VARCHAR(255) NOT NULL,
+  PRIMARY KEY (Id),
+  CONSTRAINT UQ_Users_Email UNIQUE (Email)
+) ENGINE=InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
+
+-- Tabela de contatos (Contact)
+CREATE TABLE IF NOT EXISTS Contacts (
+  Id INT NOT NULL AUTO_INCREMENT,
+  Name  VARCHAR(150) NOT NULL,
+  Email VARCHAR(150) NOT NULL,
+  Phone VARCHAR(50)  NOT NULL,
+  UserId INT NOT NULL,
+  PRIMARY KEY (Id),
+  CONSTRAINT FK_Contacts_Users
+    FOREIGN KEY (UserId) REFERENCES Users(Id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci;
